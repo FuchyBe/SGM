@@ -1,0 +1,41 @@
+# À COPIER dans le dépôt PRIVÉ FuchyBe/SGM-retours, sous .github/workflows/dechiffrer.yml (jamais dans le dépôt
+# public SGM). Secret nécessaire dans le dépôt privé : SGM_FEEDBACK_KEY = contenu de la clé privée PEM.
+# Une fois par jour (et à la demande) : récupère les fichiers chiffrés de la branche publique « retours-chiffres »
+# de FuchyBe/SGM, les déchiffre dans retours/<référence>/ et les enregistre dans ce dépôt privé.
+name: Déchiffrer les retours SGM
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dechiffrer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography
+      - name: Fichiers chiffrés (dépôt public)
+        run: |
+          git clone --quiet --depth 1 --branch retours-chiffres https://github.com/FuchyBe/SGM.git chiffres || exit 0
+          curl -fsSL -o dechiffrer.py https://raw.githubusercontent.com/FuchyBe/SGM/main/scripts/retours_dechiffrer.py
+      - name: Déchiffrer
+        env:
+          SGM_FEEDBACK_KEY: ${{ secrets.SGM_FEEDBACK_KEY }}
+        run: |
+          [ -d chiffres/chiffres ] || { echo "Aucun retour"; exit 0; }
+          python dechiffrer.py --out retours chiffres/chiffres
+          rm -rf chiffres dechiffrer.py
+      - name: Enregistrer
+        run: |
+          git add retours
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git -c user.name="sgm-retours" -c user.email="sgm-retours@users.noreply.github.com" \
+            commit -qm "Retours déchiffrés $(date -u +%Y-%m-%d)"
+          git push --quiet

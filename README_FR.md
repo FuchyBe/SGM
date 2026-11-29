@@ -142,9 +142,11 @@ Pour lancer sans compiler : `pip install pyside6`, puis `python statics_manager.
 
 ## Signaler un problème ou proposer une idée
 
-Utilise **Aide › Signaler un problème…** ou **Aide › Proposer une idée…** dans SGM. Une petite fenêtre demande un titre, ce qui s'est passé (ou ton idée), la scène concernée et le message affiché par SGM. Deux cases ajoutent un rapport d'analyse des statics et le journal de SGM (cochées pour un problème) ; **Voir ce qui sera partagé** montre le texte et les fichiers exacts.
+Utilise **Aide › Signaler un problème…** ou **Aide › Proposer une idée…** dans SGM. Une petite fenêtre demande un titre, ce qui s'est passé (ou ton idée), la scène concernée et le message affiché par SGM, et, si tu veux une réponse, un pseudo ou contact. Des cases ajoutent un rapport d'analyse des statics, le journal et les réglages de SGM (cochées pour un problème) ; tu peux ajouter une capture (PNG ou JPG, 4 Mo au plus). **Voir ce qui sera partagé** montre le texte et les fichiers exacts.
 
-**Préparer et ouvrir GitHub** crée un `.zip` dans `SGM_data\reports`, ouvre son dossier et le suivi public de GitHub (https://github.com/FuchyBe/SGM/issues, un compte GitHub gratuit est nécessaire) avec ton texte déjà rempli. Glisse le `.zip` dans la page, vérifie, puis clique sur **Submit** : rien n'est envoyé avant.
+**Envoyer** : tout est **chiffré sur ton PC** avec la clé publique du développeur, puis envoyé par le relais ntfy.sh, qui ne voit que le fichier chiffré et une référence. Pas besoin de compte GitHub, et lui seul peut le lire. SGM te donne une **référence** (ex. `SGM-BUG-7K2M`) : garde-la si tu en reparles sur Discord ou flightsim.to. **Aide › Mes envois…** liste ce qui a été envoyé depuis ce PC. Sans Internet, le fichier chiffré est gardé dans `Documents\SGM-retours` : **Réessayer** plus tard, ou envoie le fichier par un autre moyen. C'est la seule connexion de SGM en dehors de la recherche de mise à jour facultative, et elle n'a lieu qu'au clic sur **Envoyer**.
+
+Si tu préfères une page publique, **ou ouvrir une Issue GitHub publique** marche comme avant : SGM prépare un `.zip` dans `SGM_data\reports` et ouvre le suivi public (https://github.com/FuchyBe/SGM/issues, compte GitHub gratuit nécessaire) avec ton texte rempli ; rien n'est envoyé avant ton clic sur **Submit**.
 
 La version de SGM, le simulateur et la version de Windows sont ajoutés automatiquement. Aucune donnée personnelle n'est envoyée : ne colle ni ton adresse e-mail, ni des chemins complets contenant ton nom d'utilisateur.
 

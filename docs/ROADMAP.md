@@ -5,6 +5,10 @@ Règles : les agents ajoutent les idées dans **À trier**. **Seul Fabian** dép
 
 ## Prêt
 
+- **Retours chiffrés comme BMS Glass** (demandé par Fabian le 2026-11-29, voir DECISIONS) — PR « retours chiffrés ».
+  Reste après fusion : dépôt privé `FuchyBe/SGM-retours` (Fabian le crée), secret `SGM_FEEDBACK_KEY`, workflow de
+  déchiffrement, puis tâche planifiée de tri (bug → correction en PR, idée → « À trier »). Lien Discord à venir.
+
 Placés par Fabian le 2026-11-15 (« je suis tes propositions »).
 
 1. **Publier la v1.0** — Fabian publie (aucun agent ne publie) : supprimer le brouillon v0.9, puis Actions ›

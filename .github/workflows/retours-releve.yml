@@ -1,0 +1,45 @@
+# Relève toutes les heures les retours CHIFFRÉS de SGM sur ntfy.sh (les pièces jointes y expirent après quelques
+# heures) et les range, toujours chiffrés, sur la branche « retours-chiffres ». Rien n'est déchiffré ici : la clé
+# privée n'existe que chez Fabian et dans le dépôt privé SGM-retours (décision du 2026-11-29).
+name: Relevé des retours chiffrés
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: retours-releve
+  cancel-in-progress: false
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: code
+      - name: Branche retours-chiffres
+        run: |
+          git clone --quiet --no-tags "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store
+          cd store
+          if git ls-remote --exit-code --heads origin retours-chiffres >/dev/null; then
+            git checkout --quiet retours-chiffres
+          else
+            git checkout --quiet --orphan retours-chiffres
+            git rm -rfq . || true
+            printf '# Retours chiffrés de SGM\n\nFichiers .sgmfb illisibles sans la clé privée de Fabian. Déchiffrés seulement dans le dépôt privé.\n' > README.md
+          fi
+      - name: Relevé
+        run: python code/scripts/retours_releve.py store/chiffres
+      - name: Enregistrer
+        run: |
+          cd store
+          git add -A
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git -c user.name="sgm-retours" -c user.email="sgm-retours@users.noreply.github.com" \
+            commit -qm "Relevé des retours chiffrés $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --quiet origin retours-chiffres

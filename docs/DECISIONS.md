@@ -41,11 +41,26 @@ Ces décisions s'imposent à tous les agents. Seul Fabian les modifie.
 ## Retours des utilisateurs
 
 - Les commentaires flightsim.to ne sont pas lisibles par les agents (page en JavaScript, site inaccessible
-  depuis le cloud). Les utilisateurs sont redirigés vers les Issues publiques de **FuchyBe/SGM**
-  (menu Aide › Signaler un problème / Proposer une idée).
+  depuis le cloud). Les utilisateurs sont redirigés vers Aide › Signaler un problème / Proposer une idée de SGM
+  (retours chiffrés, voir plus bas) ; les Issues publiques de **FuchyBe/SGM** restent possibles.
 - Fabian recopie lui-même dans une issue un commentaire flightsim.to important, ou le colle dans
   `docs/RETOURS.md` (section « Reçus hors GitHub »).
 - L'agent prépare les réponses ; Fabian les valide et les publie.
+
+### Retours chiffrés, comme BMS Glass (décision du 2026-11-29)
+
+- **Aide › Signaler un problème / Proposer une idée** envoie un paquet **chiffré sur le PC** (RSA-OAEP 3072 +
+  AES-256-GCM, clé publique intégrée à SGM) au relais **ntfy.sh**, **seulement au clic sur « Envoyer »**. Le relais
+  ne voit que le fichier chiffré et la référence (`SGM-BUG-XXXX`, `SGM-IDEA-XXXX`). Pas de compte GitHub.
+- **Nouvelle dépendance acceptée** : `cryptography` (Apache-2.0 / BSD), seulement pour ce chiffrement.
+  **Nouvel accès réseau accepté** : l'envoi vers ntfy.sh, au clic seulement.
+- Sans Internet : fichier `.sgmfb` gardé dans `Documents\SGM-retours`, nouvel essai depuis **Aide › Mes envois**.
+- L'Issue GitHub publique reste proposée **en secours** (« ou ouvrir une Issue GitHub publique »).
+- **Relevé** : le dépôt public relève ntfy toutes les heures (`.github/workflows/retours-releve.yml`) et range les
+  fichiers **toujours chiffrés** sur la branche `retours-chiffres`. **Déchiffrement uniquement dans le dépôt privé
+  `FuchyBe/SGM-retours`** (secret `SGM_FEEDBACK_KEY`, modèle `tools/retours-prive/dechiffrer.yml`) ou sur le PC de
+  Fabian : **un retour déchiffré n'arrive jamais dans le dépôt public**. La clé privée n'est jamais dans un dépôt.
+- Lien Discord : emplacement prêt (`DISCORD_URL`), menu Aide › Discord dès que Fabian donne le lien.
 
 ## Fonctionnement de l'équipe d'agents
 

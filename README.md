@@ -142,9 +142,11 @@ To run without building: `pip install pyside6`, then `python statics_manager.py`
 
 ## Report a problem or suggest an idea
 
-Use **Help › Report a problem…** or **Help › Suggest an idea…** in SGM. A small window asks for a title, what happened (or your idea), the scenery concerned and the message shown by SGM. Two boxes add a statics analysis report and the SGM log (ticked for a problem); **Show what will be shared** displays the exact text and files.
+Use **Help › Report a problem…** or **Help › Suggest an idea…** in SGM. A small window asks for a title, what happened (or your idea), the scenery concerned and the message shown by SGM, and optionally a nickname or contact if you want an answer. Boxes add a statics analysis report, the SGM log and the SGM settings (ticked for a problem); you can add a screenshot (PNG or JPG, 4 MB at most). **Show what will be shared** displays the exact text and files.
 
-**Prepare and open GitHub** creates a `.zip` in `SGM_data\reports`, opens its folder and the public GitHub issue tracker (https://github.com/FuchyBe/SGM/issues, a free GitHub account is required) with your text already filled in. Drag the `.zip` into the page, check, then click **Submit**: nothing is sent before.
+**Send**: everything is **encrypted on your PC** with the developer's public key, then sent through the ntfy.sh relay, which only sees the encrypted file and a reference. No GitHub account is needed and only the developer can read it. SGM gives you a **reference** (e.g. `SGM-BUG-7K2M`): keep it if you talk about it on Discord or flightsim.to. **Help › My reports…** lists what was sent from this PC. Without Internet, the encrypted file is kept in `Documents\SGM-retours`: **Try again** later, or send the file another way. This is SGM's only connection besides the optional update check, and it happens only when you click **Send**.
+
+If you prefer a public page, **or open a public GitHub issue** works as before: SGM prepares a `.zip` in `SGM_data\reports` and opens the public issue tracker (https://github.com/FuchyBe/SGM/issues, free GitHub account required) with your text filled in; nothing is sent before you click **Submit** there.
 
 The SGM version, the simulator and the Windows version are added automatically. No personal information is sent: please do not paste your e-mail address or full file paths containing your user name.
 
