@@ -1,5 +1,7 @@
 # À COPIER dans le dépôt PRIVÉ FuchyBe/SGM-retours, sous .github/workflows/dechiffrer.yml (jamais dans le dépôt
-# public SGM). Secret nécessaire dans le dépôt privé : SGM_FEEDBACK_KEY = contenu de la clé privée PEM.
+# public SGM), avec scripts/retours_dechiffrer.py copié dans ce dépôt privé sous dechiffrer.py : le script qui voit la
+# clé n'est JAMAIS téléchargé depuis le dépôt public (relecture de sécurité du 2026-11-29).
+# Secret nécessaire dans le dépôt privé : SGM_FEEDBACK_KEY = contenu de la clé privée PEM.
 # Une fois par jour (et à la demande) : récupère les fichiers chiffrés de la branche publique « retours-chiffres »
 # de FuchyBe/SGM, les déchiffre dans retours/<référence>/ et les enregistre dans ce dépôt privé.
 name: Déchiffrer les retours SGM
@@ -24,14 +26,13 @@ jobs:
       - name: Fichiers chiffrés (dépôt public)
         run: |
           git clone --quiet --depth 1 --branch retours-chiffres https://github.com/FuchyBe/SGM.git chiffres || exit 0
-          curl -fsSL -o dechiffrer.py https://raw.githubusercontent.com/FuchyBe/SGM/main/scripts/retours_dechiffrer.py
       - name: Déchiffrer
         env:
           SGM_FEEDBACK_KEY: ${{ secrets.SGM_FEEDBACK_KEY }}
         run: |
           [ -d chiffres/chiffres ] || { echo "Aucun retour"; exit 0; }
           python dechiffrer.py --out retours chiffres/chiffres
-          rm -rf chiffres dechiffrer.py
+          rm -rf chiffres
       - name: Enregistrer
         run: |
           git add retours

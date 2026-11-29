@@ -2840,6 +2840,36 @@ def _tail_text(paths, limit: int) -> str:
     return scrub(text)
 
 
+def strip_image_metadata(data: bytes) -> bytes:
+    """Retire les métadonnées d'une capture (EXIF, position GPS, auteur…) : segments APP1 à APP15 et commentaires
+    d'un JPEG, morceaux texte / eXIf d'un PNG. L'image elle-même n'est pas touchée."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        out, i = [data[:8]], 8
+        while i + 8 <= len(data):
+            n = int.from_bytes(data[i:i + 4], "big")
+            kind = data[i + 4:i + 8]
+            chunk = data[i:i + 12 + n]
+            if kind not in (b"eXIf", b"tEXt", b"iTXt", b"zTXt", b"tIME"):
+                out.append(chunk)
+            i += 12 + n
+            if kind == b"IEND":
+                break
+        return b"".join(out)
+    if data.startswith(b"\xff\xd8"):
+        out, i = [b"\xff\xd8"], 2
+        while i + 4 <= len(data) and data[i] == 0xFF:
+            marker = data[i + 1]
+            if marker == 0xDA:                      # début de l'image : tout le reste est gardé
+                out.append(data[i:])
+                return b"".join(out)
+            n = int.from_bytes(data[i + 2:i + 4], "big")
+            if not (0xE1 <= marker <= 0xEF or marker == 0xFE):   # APP0 (JFIF) gardé
+                out.append(data[i:i + 2 + n])
+            i += 2 + n
+        return data                                 # format inattendu : image d'origine
+    return data
+
+
 def anonymized_settings() -> dict:
     """config.json sans dossier personnel ni nom d'utilisateur."""
     try:
@@ -2871,7 +2901,7 @@ def build_feedback_bundle(ref: str, kind: str, sim: str, lang: str, fields: dict
         ext = image.suffix.lower()
         if ext not in FEEDBACK_IMAGE_EXT or image.stat().st_size > FEEDBACK_IMAGE_MAX:
             raise FeedbackError("image")
-        files.append(("image" + (".png" if ext == ".png" else ".jpg"), image.read_bytes()))
+        files.append(("image" + (".png" if ext == ".png" else ".jpg"), strip_image_metadata(image.read_bytes())))
     env = {"v": 1, "id": ref, "type": kind, "title": scrub(summary).strip(),
            "fields": {k: scrub(v).strip() for k, v in (fields or {}).items() if v and str(v).strip()},
            "contact": scrub(contact).strip()[:120], "appVersion": APP_VERSION,
@@ -2980,9 +3010,16 @@ def retry_feedback(ref: str, server: str | None = None) -> dict:
     if not entry or entry.get("status") != "saved" or not _REF_RE.fullmatch(ref):
         raise FeedbackError("unknown")
     path = Path(entry.get("saved", ""))
-    if path.name != f"{ref}.sgmfb" or not path.is_file():
+    try:                                   # seulement un fichier de SGM-retours, jamais un chemin quelconque
+        inside = path.resolve().parent == feedback_folder().resolve()
+    except OSError:
+        inside = False
+    if not inside or path.name != f"{ref}.sgmfb" or not path.is_file():
         raise FeedbackError("missing")
-    post_feedback(ref, entry.get("type", "bug"), path.read_bytes(), server)
+    blob = path.read_bytes()
+    if not blob.startswith(FEEDBACK_MAGIC):
+        raise FeedbackError("format")
+    post_feedback(ref, entry.get("type", "bug"), blob, server)
     entry.update(status="sent")
     entry.pop("error", None)
     _record(entry)

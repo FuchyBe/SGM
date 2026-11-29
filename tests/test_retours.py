@@ -191,23 +191,72 @@ class FeedbackTest(SandboxTest):
             refs.append(ref)
         out = self.tmp / "store"
         got = releve.collect(out, self.srv.url, m.FEEDBACK_TOPIC)
-        self.assertEqual(sorted(got), sorted(f"{r}.sgmfb" for r in refs))
+        self.assertEqual(sorted(got), sorted(f"{r}-{x['id']}.sgmfb" for r, x in zip(refs, self.srv.msgs)))
         self.assertEqual((out / ".state").read_text(), self.srv.msgs[-1]["id"])
         self.assertEqual(releve.collect(out, self.srv.url, m.FEEDBACK_TOPIC), [])    # rien de nouveau
         for f in out.glob("*.sgmfb"):
             self.assertTrue(f.read_bytes().startswith(m.FEEDBACK_MAGIC))     # toujours chiffré
+
+    def test_releve_ignore_une_fausse_piece_jointe_et_plafonne(self):
+        releve = load_script("retours_releve")
+        ref, data, _ = self.bundle()
+        self.srv.msgs.append({"id": "fake00001", "headers": {"Message": "SGM-BUG-ZZZZ"}, "body": b"", "path": ""})
+        m.send_feedback(ref, "bug", "x", m.encrypt_feedback(data, PUB), server=self.srv.url)
+        real_get = releve.get
+
+        def get(url, limit=releve.MAX_SIZE):
+            if url.endswith("/file/0"):                          # pièce jointe expirée / inventée
+                from urllib.error import HTTPError
+                raise HTTPError(url, 404, "Not Found", {}, None)
+            return real_get(url, limit)
+        releve.get = get
+        out = self.tmp / "store"
+        got = releve.collect(out, self.srv.url, m.FEEDBACK_TOPIC)
+        self.assertEqual(len(got), 1)                            # le vrai retour passe malgré le 404
+        self.assertEqual((out / ".state").read_text(), self.srv.msgs[-1]["id"])
+        releve.MAX_FILES = 0
+        self.assertEqual(releve.collect(self.tmp / "s2", self.srv.url, m.FEEDBACK_TOPIC), [])
+
+    def test_reessai_confine_au_dossier_des_retours(self):
+        other = self.tmp / "ailleurs" / "SGM-BUG-AAAA.sgmfb"
+        other.parent.mkdir()
+        other.write_bytes(m.FEEDBACK_MAGIC + b"x")
+        m._record({"id": "SGM-BUG-AAAA", "type": "bug", "title": "x", "ts": "t", "status": "saved",
+                   "saved": str(other)})
+        with self.assertRaises(m.FeedbackError):
+            m.retry_feedback("SGM-BUG-AAAA", server=self.srv.url)
+        self.assertEqual(self.srv.msgs, [])
+
+    def test_capture_sans_metadonnees(self):
+        app1 = b"\xff\xe1" + (2 + 11).to_bytes(2, "big") + b"Exif\0\0GPS!!"
+        jpg = b"\xff\xd8" + b"\xff\xe0\x00\x04JF" + app1 + b"\xff\xda\x00\x02IMAGEDATA\xff\xd9"
+        out = m.strip_image_metadata(jpg)
+        self.assertNotIn(b"GPS", out)
+        self.assertIn(b"IMAGEDATA", out)
+        self.assertIn(b"JF", out)
+
+        def chunk(kind, body):
+            return len(body).to_bytes(4, "big") + kind + body + b"\0\0\0\0"
+        png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", b"h" * 13) + chunk(b"tEXt", b"Author\0Jean") +
+               chunk(b"IDAT", b"pixels") + chunk(b"IEND", b""))
+        out = m.strip_image_metadata(png)
+        self.assertNotIn(b"Jean", out)
+        self.assertIn(b"pixels", out)
+        self.assertTrue(out.endswith(chunk(b"IEND", b"")))
 
     def test_dechiffrement_developpeur(self):
         dech = load_script("retours_dechiffrer")
         ref, data, _ = self.bundle(include_log=True)
         src = self.tmp / "chiffres"
         src.mkdir()
-        (src / f"{ref}.sgmfb").write_bytes(m.encrypt_feedback(data, PUB))
+        (src / f"{ref}-msg000001.sgmfb").write_bytes(m.encrypt_feedback(data, PUB))
+        (src / f"{ref}-msg000002.sgmfb").write_bytes(m.encrypt_feedback(data, PUB))   # même référence : gardés
         key = self.tmp / "k.pem"
         key.write_bytes(PRIV)
         out = self.tmp / "retours"
-        self.assertEqual(dech.main(["--key", str(key), "--out", str(out), str(src)]), [ref])
-        d = out / ref
+        self.assertEqual(dech.main(["--key", str(key), "--out", str(out), str(src)]),
+                         [f"{ref}-msg000001", f"{ref}-msg000002"])
+        d = out / f"{ref}-msg000001"
         self.assertEqual(sorted(p.name for p in d.iterdir()),
                          ["message.md", "report.json", "report.md", "sgm.log"])
         self.assertIn("Plantage", (d / "report.md").read_text(encoding="utf-8"))
@@ -275,4 +324,7 @@ class FeedbackTest(SandboxTest):
         self.assertIn("retours_releve.py", wf)
         self.assertNotIn("dechiffr", wf.lower().replace("déchiffr", ""))   # jamais de déchiffrement public
         self.assertNotIn("secrets.", wf)
+        prive = (ROOT / "tools" / "retours-prive" / "dechiffrer.yml").read_text(encoding="utf-8")
+        self.assertNotIn("raw.githubusercontent", prive)           # le script qui voit la clé vient du dépôt privé
+        self.assertNotIn("curl", prive)
         self.assertIn(m.FEEDBACK_TOPIC, (ROOT / "scripts" / "retours_releve.py").read_text(encoding="utf-8"))

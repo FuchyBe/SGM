@@ -5,3 +5,6 @@ build/
 dist/
 *.spec
 .venv/
+retours/
+*.pem
+*.sgmfb
