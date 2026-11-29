@@ -27,14 +27,17 @@ import logging.handlers
 import os
 import re
 import shutil
+import io
+import secrets
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import zipfile
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import quote_plus, urlencode
 import platform
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -45,7 +48,7 @@ from PySide6.QtGui import (QAction, QActionGroup, QColor, QDesktopServices, QFon
                            QIcon, QKeySequence, QImage, QPainter, QPainterPath, QPen, QPixmap)
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QButtonGroup, QCheckBox, QComboBox, QCompleter,
                                QInputDialog, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
-                               QPlainTextEdit, QProgressDialog,
+                               QListWidget, QListWidgetItem, QPlainTextEdit, QProgressDialog,
                                QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
                                QPushButton, QScrollArea, QSizePolicy, QStyle, QStyleOptionButton,
                                QTextBrowser, QToolButton,
@@ -59,6 +62,7 @@ APP_VERSION = "1.0"
 APP_AUTHOR = "Fabian Fuchs"
 # Lien de don public (PayPal.me)
 DONATE_URL = "https://paypal.me/Fuchy"
+DISCORD_URL = ""        # lien d'invitation du Discord de support : menu Aide › Discord dès qu'il est rempli
 # Signalements : Issues publiques du dépôt FuchyBe/SGM
 ISSUES_NEW_URL = "https://github.com/FuchyBe/SGM/issues/new"
 
@@ -2788,6 +2792,242 @@ def build_report_package(kind: str, sim: str, lang: str, fields: dict | None = N
 
 
 # ════════════════════════════════════════════════════════════════════════════
+#  Retours chiffrés (décision de Fabian du 2026-11-29, comme BMS Glass) : le paquet est chiffré sur le PC avec la
+#  clé publique du développeur, puis envoyé au relais ntfy.sh, seulement au clic sur « Envoyer ». Le relais ne voit
+#  qu'un fichier illisible et la référence. Échec d'envoi : fichier gardé dans Documents/SGM-retours.
+# ════════════════════════════════════════════════════════════════════════════
+
+FEEDBACK_SERVER = "https://ntfy.sh"
+FEEDBACK_TOPIC = "sgm-retours-69b99cbb31dac1dad98ff334"     # identique à .github/workflows/retours-releve.yml
+FEEDBACK_MAGIC = b"SGMFB1"
+FEEDBACK_TIMEOUT = 60
+FEEDBACK_LOG_MAX = 2 * 1024 * 1024
+FEEDBACK_IMAGE_MAX = 4 * 1024 * 1024
+FEEDBACK_IMAGE_EXT = (".png", ".jpg", ".jpeg")
+FEEDBACK_PUBLIC_KEY = b"""-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAjVfYS1Lq9I1Q7V0+nVoV
+ZrGQfxewExualI+/qeP90quMt9qlZJZ5XUR0l1Y/UmuGE5gU1v8rAnjPeY/gcq5R
+XtiHkP0XcIahX2E21WR2/qTfkRDj47NUHv+0pDZfaI8KgdCTU8nS36oSY0DeIGzd
+591sB2jipQPdlB8ok2rXbkaMIO0AJz/BWV4iEBRdoemGD1lewbrp90JxyosbykH5
+Hdlc3Z3hnFtnTP8Ph9rCUmtOZFQUfDXXG6IDAMukJ9nEQPDIfcbvYcVCv4TJx44W
+eU0pYIg1atcqbtd5gwmjZqnKEEFx00CUmrLNSXIvQ2snQa4Rh9oOTICUflQ5EYLL
+ZhUfvbvTksME21zSL6NiFn5NGYUvlwLQqLKGmEAAHHml4CCcLkdBEMhyKIGJoY3l
+uj+JYyk1Aaz7ajbeqyvurmRTJ3PbSs8Gjzko7Up5ijjDd16ocsSTJDZJnP3IpUg8
+i3teck4m21TdTM+4wz2gF5ktcyJKa+bExkUEoC0F3iWpAgMBAAE=
+-----END PUBLIC KEY-----
+"""
+_REF_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"   # sans 0/O ni 1/I/L : lisible au téléphone ou sur Discord
+_REF_RE = re.compile(r"SGM-(?:BUG|IDEA)-[" + _REF_CHARS + "]{4}")
+
+
+class FeedbackError(Exception):
+    pass
+
+
+def new_feedback_ref(kind: str) -> str:
+    return f"SGM-{'BUG' if kind == 'bug' else 'IDEA'}-" + "".join(secrets.choice(_REF_CHARS) for _ in range(4))
+
+
+def _tail_text(paths, limit: int) -> str:
+    """Fin des journaux (le plus ancien d'abord), au plus `limit` octets, dossier personnel retiré."""
+    text = ""
+    for f in paths:
+        if f.is_file():
+            text += f.read_text(encoding="utf-8", errors="replace")
+    raw = text.encode("utf-8")
+    if len(raw) > limit:
+        text = raw[-limit:].decode("utf-8", errors="ignore")
+    return scrub(text)
+
+
+def strip_image_metadata(data: bytes) -> bytes:
+    """Retire les métadonnées d'une capture (EXIF, position GPS, auteur…) : segments APP1 à APP15 et commentaires
+    d'un JPEG, morceaux texte / eXIf d'un PNG. L'image elle-même n'est pas touchée."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        out, i = [data[:8]], 8
+        while i + 8 <= len(data):
+            n = int.from_bytes(data[i:i + 4], "big")
+            kind = data[i + 4:i + 8]
+            chunk = data[i:i + 12 + n]
+            if kind not in (b"eXIf", b"tEXt", b"iTXt", b"zTXt", b"tIME"):
+                out.append(chunk)
+            i += 12 + n
+            if kind == b"IEND":
+                break
+        return b"".join(out)
+    if data.startswith(b"\xff\xd8"):
+        out, i = [b"\xff\xd8"], 2
+        while i + 4 <= len(data) and data[i] == 0xFF:
+            marker = data[i + 1]
+            if marker == 0xDA:                      # début de l'image : tout le reste est gardé
+                out.append(data[i:])
+                return b"".join(out)
+            n = int.from_bytes(data[i + 2:i + 4], "big")
+            if not (0xE1 <= marker <= 0xEF or marker == 0xFE):   # APP0 (JFIF) gardé
+                out.append(data[i:i + 2 + n])
+            i += 2 + n
+        return data                                 # format inattendu : image d'origine
+    return data
+
+
+def anonymized_settings() -> dict:
+    """config.json sans dossier personnel ni nom d'utilisateur."""
+    try:
+        data = json.loads((data_dir() / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return json.loads(scrub(json.dumps(data, ensure_ascii=False)))
+
+
+def build_feedback_bundle(ref: str, kind: str, sim: str, lang: str, fields: dict | None = None, summary: str = "",
+                          report: dict | None = None, include_log: bool = False, include_settings: bool = False,
+                          image: Path | None = None, contact: str = "") -> tuple:
+    """(octets du .tar, enveloppe) : report.json en premier, puis message.md, statics-report.json, sgm.log,
+    settings.json, image. Tout le texte est passé par scrub()."""
+    kind = "bug" if kind == "bug" else "idea"
+    title, body = issue_text(kind, sim, lang, fields, summary, limit=None)
+    files = [("message.md", f"# {title}\n\n{body}\n".encode("utf-8"))]
+    if report is not None:
+        files.append(("statics-report.json", scrub(json.dumps(report, indent=1, ensure_ascii=False)).encode("utf-8")))
+    if include_log:
+        for h in LOG.handlers:
+            h.flush()
+        files.append(("sgm.log", _tail_text((log_file().with_name("sgm.log.1"), log_file()),
+                                           FEEDBACK_LOG_MAX).encode("utf-8")))
+    if include_settings:
+        files.append(("settings.json", json.dumps(anonymized_settings(), indent=1, ensure_ascii=False).encode("utf-8")))
+    if image:
+        image = Path(image)
+        ext = image.suffix.lower()
+        if ext not in FEEDBACK_IMAGE_EXT or image.stat().st_size > FEEDBACK_IMAGE_MAX:
+            raise FeedbackError("image")
+        files.append(("image" + (".png" if ext == ".png" else ".jpg"), strip_image_metadata(image.read_bytes())))
+    env = {"v": 1, "id": ref, "type": kind, "title": scrub(summary).strip(),
+           "fields": {k: scrub(v).strip() for k, v in (fields or {}).items() if v and str(v).strip()},
+           "contact": scrub(contact).strip()[:120], "appVersion": APP_VERSION,
+           "os": f"{platform.system()} {platform.release()} {platform.version()}"[:120],
+           "installed": is_installed(), "sim": sim, "lang": lang,
+           "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "attachments": [n for n, _ in files]}
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w", format=tarfile.PAX_FORMAT) as t:
+        for name, data in [("report.json", json.dumps(env, indent=1, ensure_ascii=False).encode("utf-8"))] + files:
+            info = tarfile.TarInfo(name)
+            info.size, info.mtime, info.mode = len(data), int(time.time()), 0o644
+            t.addfile(info, io.BytesIO(data))
+    return buf.getvalue(), env
+
+
+def encrypt_feedback(data: bytes, public_pem: bytes = FEEDBACK_PUBLIC_KEY) -> bytes:
+    """« SGMFB1 » | uint16 BE len(clé enveloppée) | clé AES-256 enveloppée RSA-OAEP-SHA256 | nonce 12 |
+    AES-256-GCM(données), données associées = tout ce qui précède le nonce. Lisible seulement avec la clé privée."""
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    pub = serialization.load_pem_public_key(public_pem)
+    key = AESGCM.generate_key(bit_length=256)
+    wrapped = pub.encrypt(key, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+    head = FEEDBACK_MAGIC + len(wrapped).to_bytes(2, "big") + wrapped
+    nonce = secrets.token_bytes(12)
+    return head + nonce + AESGCM(key).encrypt(nonce, data, head)
+
+
+def decrypt_feedback(blob: bytes, private_pem: bytes) -> bytes:
+    """Pour le développeur (scripts/retours_dechiffrer.py) et les tests."""
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    if not blob.startswith(FEEDBACK_MAGIC):
+        raise FeedbackError("format")
+    n = int.from_bytes(blob[len(FEEDBACK_MAGIC):len(FEEDBACK_MAGIC) + 2], "big")
+    end = len(FEEDBACK_MAGIC) + 2 + n
+    priv = serialization.load_pem_private_key(private_pem, password=None)
+    key = priv.decrypt(blob[len(FEEDBACK_MAGIC) + 2:end],
+                       padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+    return AESGCM(key).decrypt(blob[end:end + 12], blob[end + 12:], blob[:end])
+
+
+def feedback_folder() -> Path:
+    """Documents\\SGM-retours (sans dossier Documents : SGM-retours dans les données de SGM)."""
+    docs = Path(os.environ.get("USERPROFILE") or str(Path.home())) / "Documents"
+    return (docs if docs.is_dir() else data_dir()) / "SGM-retours"
+
+
+def feedback_history() -> list:
+    try:
+        data = json.loads((data_dir() / "feedback-history.json").read_text(encoding="utf-8"))
+        return [x for x in data if isinstance(x, dict) and _REF_RE.fullmatch(str(x.get("id", "")))]
+    except (OSError, ValueError):
+        return []
+
+
+def _save_history(items: list):
+    p = data_dir() / "feedback-history.json"
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(items[-200:], indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def _record(entry: dict):
+    items = [x for x in feedback_history() if x.get("id") != entry["id"]]
+    items.append(entry)
+    _save_history(items)
+
+
+def post_feedback(ref: str, kind: str, blob: bytes, server: str | None = None, topic: str | None = None):
+    """PUT <serveur>/<topic> : pièce jointe ntfy. Seule la référence est en clair (en-têtes)."""
+    if UPDATE_DISABLED and server is None:
+        raise FeedbackError("disabled")
+    from urllib.request import Request, urlopen
+    url = f"{(server or FEEDBACK_SERVER).rstrip('/')}/{topic or FEEDBACK_TOPIC}"
+    req = Request(url, data=blob, method="PUT", headers={
+        "Title": f"{'bug' if kind == 'bug' else 'idea'} {ref}", "Message": ref, "Filename": f"{ref}.sgmfb",
+        "Content-Type": "application/octet-stream", "User-Agent": f"SGM/{APP_VERSION}"})
+    with urlopen(req, timeout=FEEDBACK_TIMEOUT) as r:
+        if r.status >= 300:
+            raise FeedbackError(f"HTTP {r.status}")
+
+
+def send_feedback(ref: str, kind: str, title: str, blob: bytes, server: str | None = None) -> dict:
+    """Envoie ; en cas d'échec, garde le fichier chiffré dans feedback_folder(). Rend l'entrée de « Mes envois »."""
+    entry = {"id": ref, "type": "bug" if kind == "bug" else "idea", "title": scrub(title).strip()[:120],
+             "ts": datetime.now().strftime("%Y-%m-%d %H:%M"), "status": "sent"}
+    try:
+        post_feedback(ref, kind, blob, server)
+        LOG.info("Retour %s envoyé (%d octets chiffrés)", ref, len(blob))
+    except Exception as e:            # réseau, relais refusé, délai : on garde le fichier
+        folder = feedback_folder()
+        folder.mkdir(parents=True, exist_ok=True)
+        out = folder / f"{ref}.sgmfb"
+        out.write_bytes(blob)
+        entry.update(status="saved", saved=str(out), error=scrub(str(e) or e.__class__.__name__)[:200])
+        LOG.warning("Retour %s non envoyé (%s) : gardé dans %s", ref, entry["error"], out.name)
+    _record(entry)
+    return entry
+
+
+def retry_feedback(ref: str, server: str | None = None) -> dict:
+    entry = next((x for x in feedback_history() if x.get("id") == ref), None)
+    if not entry or entry.get("status") != "saved" or not _REF_RE.fullmatch(ref):
+        raise FeedbackError("unknown")
+    path = Path(entry.get("saved", ""))
+    try:                                   # seulement un fichier de SGM-retours, jamais un chemin quelconque
+        inside = path.resolve().parent == feedback_folder().resolve()
+    except OSError:
+        inside = False
+    if not inside or path.name != f"{ref}.sgmfb" or not path.is_file():
+        raise FeedbackError("missing")
+    blob = path.read_bytes()
+    if not blob.startswith(FEEDBACK_MAGIC):
+        raise FeedbackError("format")
+    post_feedback(ref, entry.get("type", "bug"), blob, server)
+    entry.update(status="sent")
+    entry.pop("error", None)
+    _record(entry)
+    LOG.info("Retour %s envoyé (nouvel essai)", ref)
+    return entry
+
+
+# ════════════════════════════════════════════════════════════════════════════
 #  Mise à jour automatique (seule connexion Internet de SGM, acceptée par l'utilisateur)
 #  Décision de Fabian du 2026-11-15 : GitHub Releases (Fabian publie), vérification au lancement
 #  demandée au 1er lancement, téléchargement + empreinte SHA-256 + remplacement après fermeture.
@@ -3189,6 +3429,10 @@ QMessageBox {{ background: {C['surface']}; }}
 QPlainTextEdit {{ background: {C['surface']}; border: 1px solid {C['border']}; border-radius: 8px;
                   padding: 5px 8px; color: {C['text']}; selection-background-color: {C['accent']}; }}
 QPlainTextEdit:focus {{ border-color: {C['border2']}; background: {C['surface2']}; }}
+QListWidget {{ background: {C['surface']}; border: 1px solid {C['border']}; border-radius: 8px; color: {C['text']};
+    padding: 4px; outline: 0; }}
+QListWidget::item {{ padding: 7px 8px; border-radius: 6px; }}
+QListWidget::item:selected {{ background: {C['surface2']}; color: {C['text']}; }}
 QPlainTextEdit#preview {{ color: {C['muted']}; font-family: Consolas, "Cascadia Mono", monospace; font-size: {px(11)}; }}
 QFrame#bulkSeg {{ background: {C['surface']}; border: 1px solid {C['border']}; border-radius: 13px;
                   min-height: 24px; max-height: 24px; }}
@@ -4108,6 +4352,110 @@ class UpdateDownloadWorker(QThread):
             self.done.emit(None, str(e) or e.__class__.__name__)
 
 
+class FeedbackWorker(QThread):
+    """Chiffre et envoie un retour sans figer la fenêtre (délai réseau jusqu'à 60 s)."""
+    done = Signal(object, str)                 # entrée de « Mes envois » ou None, message d'erreur
+
+    def __init__(self, ref: str, kind: str, title: str, bundle: bytes):
+        super().__init__()
+        self.ref, self.kind, self.title, self.bundle = ref, kind, title, bundle
+
+    def run(self):
+        try:
+            self.done.emit(send_feedback(self.ref, self.kind, self.title, encrypt_feedback(self.bundle)), "")
+        except Exception as e:
+            self.done.emit(None, str(e) or e.__class__.__name__)
+
+
+class FeedbackHistoryDialog(QDialog):
+    """« Mes envois » : références, état, nouvel essai pour un retour gardé sur ce PC."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("fb_hist_title"))
+        self.setMinimumSize(560, 360)
+        v = QVBoxLayout(self)
+        v.setContentsMargins(20, 18, 20, 16)
+        v.setSpacing(10)
+        h = QLabel(tr("fb_hist_title"))
+        h.setObjectName("h2")
+        v.addWidget(h)
+        hint = QLabel(tr("fb_hist_hint"))
+        hint.setObjectName("hint")
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+        self.list = QListWidget()
+        self.list.currentItemChanged.connect(self._sel)
+        v.addWidget(self.list, 1)
+        btns = QHBoxLayout()
+        self.copy_btn = QPushButton(tr("fb_copy"))
+        self.copy_btn.clicked.connect(self.copy_ref)
+        self.retry_btn = QPushButton(tr("fb_retry"))
+        self.retry_btn.clicked.connect(self.retry)
+        folder = QPushButton(tr("fb_open_folder"))
+        folder.setObjectName("ghost")
+        folder.clicked.connect(self.open_folder)
+        close = QPushButton(tr("close"))
+        close.setObjectName("primary")
+        close.clicked.connect(self.accept)
+        for b in (self.copy_btn, self.retry_btn, folder):
+            btns.addWidget(b)
+        btns.addStretch()
+        btns.addWidget(close)
+        v.addLayout(btns)
+        self.refresh()
+
+    def refresh(self):
+        self.list.clear()
+        for e in reversed(feedback_history()):
+            st = tr("fb_status_sent") if e.get("status") == "sent" else tr("fb_status_saved")
+            it = QListWidgetItem(f"{e['id']}   {e.get('ts', '')}   {st}\n{e.get('title') or '—'}")
+            it.setData(Qt.UserRole, e)
+            if e.get("error"):
+                it.setToolTip(e["error"])
+            self.list.addItem(it)
+        if not self.list.count():
+            self.list.addItem(tr("fb_hist_empty"))
+        self._sel()
+
+    def _cur(self):
+        it = self.list.currentItem()
+        return it.data(Qt.UserRole) if it is not None else None
+
+    def _sel(self, *_):
+        e = self._cur()
+        self.copy_btn.setEnabled(bool(e))
+        self.retry_btn.setEnabled(bool(e) and e.get("status") == "saved")
+
+    def copy_ref(self):
+        e = self._cur()
+        if e:
+            QApplication.clipboard().setText(e["id"])
+
+    def retry(self):
+        e = self._cur()
+        if not e:
+            return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            retry_feedback(e["id"])
+            ok, err = True, ""
+        except Exception as ex:
+            ok, err = False, str(ex) or ex.__class__.__name__
+        finally:
+            QApplication.restoreOverrideCursor()
+        if ok:
+            QMessageBox.information(self, APP_NAME, tr("fb_sent", ref=e["id"]))
+        else:
+            warn(self, tr("fb_retry_fail", err=scrub(err)))
+        self.refresh()
+
+    def open_folder(self):
+        d = feedback_folder()
+        d.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(d)))
+
+
 class DownloadsWorker(QThread):
     done = Signal(list)
 
@@ -4356,12 +4704,15 @@ class DocDialog(QDialog):
 
 class ReportDialog(QDialog):
     """Fenêtre « Signaler un problème / Proposer une idée » : texte, pièces jointes, aperçu exact.
-    Rien n'est envoyé par SGM : il prépare un .zip et ouvre la page GitHub préremplie."""
+    « Envoyer » : paquet chiffré pour le développeur seul (retours chiffrés). En secours : Issue GitHub publique
+    (prépare un .zip et ouvre la page GitHub préremplie)."""
 
     def __init__(self, kind: str, sim: str, scene_names=(), parent=None):
         super().__init__(parent)
         self.sim = sim
         self.kind = "bug" if kind == "bug" else "idea"
+        self.via_github = False
+        self.image_path = None
         self.setWindowTitle(APP_NAME)
         self.setMinimumWidth(640)
         v = QVBoxLayout(self)
@@ -4406,7 +4757,7 @@ class ReportDialog(QDialog):
         specs = [("summary", "rd_summary", self.summary)]
         for key, label, multi in (("what", "rd_what", 3), ("expected", "rd_expected", 0), ("steps", "rd_steps", 3),
                                   ("scene", "rd_scene", 0), ("message", "rd_message", 0),
-                                  ("idea", "rd_idea", 4), ("why", "rd_why", 2)):
+                                  ("idea", "rd_idea", 4), ("why", "rd_why", 2), ("contact", "rd_contact", 0)):
             if multi:
                 w = QPlainTextEdit()
                 w.setTabChangesFocus(True)
@@ -4418,6 +4769,8 @@ class ReportDialog(QDialog):
             self.inputs[key] = w
             specs.append((key, label, w))
         self.summary.textChanged.connect(self.update_preview)
+        self.inputs["contact"].setPlaceholderText(tr("rd_contact_ph"))
+        self.inputs["contact"].setMaxLength(120)
         scene = self.inputs["scene"]
         scene.setPlaceholderText(tr("rd_scene_ph"))
         if scene_names:
@@ -4438,9 +4791,26 @@ class ReportDialog(QDialog):
 
         self.cb_report = CheckBox(tr("rd_attach_report"))
         self.cb_log = CheckBox(tr("rd_attach_log"))
-        for cb in (self.cb_report, self.cb_log):
+        self.cb_settings = CheckBox(tr("rd_attach_settings"))
+        for cb in (self.cb_report, self.cb_log, self.cb_settings):
             cb.toggled.connect(self.update_preview)
             v.addWidget(cb)
+        img = QHBoxLayout()
+        self.img_btn = QPushButton(tr("rd_image_btn"))
+        self.img_btn.setObjectName("ghost")
+        self.img_btn.setCursor(Qt.PointingHandCursor)
+        self.img_btn.clicked.connect(self.choose_image)
+        self.img_lbl = QLabel("")
+        self.img_lbl.setObjectName("hint")
+        self.img_clear = QPushButton("×")
+        self.img_clear.setObjectName("linkBtn")
+        self.img_clear.setCursor(Qt.PointingHandCursor)
+        self.img_clear.clicked.connect(lambda: self.set_image(None))
+        self.img_clear.hide()
+        img.addWidget(self.img_btn)
+        img.addWidget(self.img_lbl)
+        img.addWidget(self.img_clear)
+        img.addStretch()
         priv = QLabel(tr("rd_privacy"))
         priv.setObjectName("hint")
         priv.setWordWrap(True)
@@ -4450,7 +4820,8 @@ class ReportDialog(QDialog):
         self.prev_btn.setObjectName("linkBtn")
         self.prev_btn.setCursor(Qt.PointingHandCursor)
         self.prev_btn.clicked.connect(self.toggle_preview)
-        v.addWidget(self.prev_btn, 0, Qt.AlignLeft)
+        img.addWidget(self.prev_btn)                    # capture et aperçu sur la même ligne : fenêtre plus courte
+        v.addLayout(img)
         self.preview = QPlainTextEdit()
         self.preview.setObjectName("preview")
         self.preview.setReadOnly(True)
@@ -4459,6 +4830,12 @@ class ReportDialog(QDialog):
         v.addWidget(self.preview)
 
         btns = QHBoxLayout()
+        self.gh_btn = QPushButton(tr("rd_github"))
+        self.gh_btn.setObjectName("linkBtn")
+        self.gh_btn.setCursor(Qt.PointingHandCursor)
+        self.gh_btn.setToolTip(tr("rd_github_tip"))
+        self.gh_btn.clicked.connect(self.accept_github)
+        btns.addWidget(self.gh_btn)
         btns.addStretch()
         cancel = QPushButton(tr("rd_cancel"))
         cancel.clicked.connect(self.reject)
@@ -4479,11 +4856,12 @@ class ReportDialog(QDialog):
         self.h.setText(tr("rd_title_bug" if kind == "bug" else "rd_title_idea"))
         own = {k for k, _ in ISSUE_FIELDS[kind]}
         for key, (lab, w) in self.rows.items():
-            show = key == "summary" or key in own
+            show = key in ("summary", "contact") or key in own
             lab.setVisible(show)
             w.setVisible(show)
         self.cb_report.setChecked(kind == "bug")
         self.cb_log.setChecked(kind == "bug")
+        self.cb_settings.setChecked(kind == "bug")
         self.update_preview()
         self.adjustSize()
 
@@ -4503,16 +4881,47 @@ class ReportDialog(QDialog):
             return ""
         return f"sgm-{self.kind}-…zip"
 
+    def contact(self) -> str:
+        return self.inputs["contact"].text()
+
+    def choose_image(self):
+        f, _ = QFileDialog.getOpenFileName(self, tr("rd_image_btn"), str(Path.home()), tr("rd_image_filter"))
+        if f:
+            self.set_image(Path(f))
+
+    def set_image(self, path):
+        if path is not None:
+            try:
+                too_big = Path(path).stat().st_size > FEEDBACK_IMAGE_MAX
+            except OSError:
+                too_big = True
+            if Path(path).suffix.lower() not in FEEDBACK_IMAGE_EXT or too_big:
+                warn(self, tr("rd_image_bad"))
+                return
+        self.image_path = Path(path) if path else None
+        self.img_lbl.setText(self.image_path.name if self.image_path else "")
+        self.img_clear.setVisible(self.image_path is not None)
+        self.update_preview()
+
     def update_preview(self, *_):
+        """Aperçu exact de ce qui sera chiffré et envoyé (fichiers et texte, journal et réglages anonymisés)."""
         if not hasattr(self, "preview") or self.preview.isHidden():
             return
-        title, body = issue_text(self.kind, self.sim, get_lang(), self.fields(), self.summary.text(),
-                                 [self.attachment_name()] if self.attachment_name() else ())
-        parts = [title, "", body]
-        if self.attachment_name():
-            inside = ["message.md"] + (["statics-report.json"] if self.cb_report.isChecked() else []) + \
-                     (["sgm.log"] if self.cb_log.isChecked() else [])
-            parts += ["", "════════", f"{tr('rd_files')} {self.attachment_name()}  ({', '.join(inside)})"]
+        title, body = issue_text(self.kind, self.sim, get_lang(), self.fields(), self.summary.text())
+        inside = ["report.json", "message.md"] + (["statics-report.json"] if self.cb_report.isChecked() else []) + \
+                 (["sgm.log"] if self.cb_log.isChecked() else []) + \
+                 (["settings.json"] if self.cb_settings.isChecked() else []) + \
+                 ([self.image_path.name] if self.image_path else [])
+        parts = [tr("rd_preview_encrypted"), "", f"{tr('rd_files')} {', '.join(inside)}", "", "════════", title, "", body]
+        if self.contact().strip():
+            parts += ["", f"{tr('rd_contact')} {scrub(self.contact()).strip()}"]
+        if self.cb_log.isChecked():
+            for h in LOG.handlers:
+                h.flush()
+            log = _tail_text((log_file().with_name("sgm.log.1"), log_file()), FEEDBACK_LOG_MAX).splitlines()
+            parts += ["", "════════ sgm.log", *log[:20]] + (["…", *log[-20:]] if len(log) > 40 else log[20:])
+        if self.cb_settings.isChecked():
+            parts += ["", "════════ settings.json", json.dumps(anonymized_settings(), indent=1, ensure_ascii=False)]
         self.preview.setPlainText("\n".join(parts))
 
     def toggle_preview(self):
@@ -4527,6 +4936,14 @@ class ReportDialog(QDialog):
             warn(self, tr("rd_empty"))
             self.inputs["what" if self.kind == "bug" else "idea"].setFocus()
             return
+        self.accept()
+
+    def accept_github(self):
+        """Secours : Issue GitHub publique (compte GitHub nécessaire), comme avant la v1.1."""
+        if not self.main_text():
+            warn(self, tr("rd_empty"))
+            return
+        self.via_github = True
         self.accept()
 
 
@@ -4891,6 +5308,10 @@ class MainWindow(QMainWindow):
         for key, kind in (("m_report_bug", "bug"), ("m_suggest", "idea")):
             if keep(key):
                 act(m_help, key, lambda _=False, k=kind: self.open_report(k))
+        if keep("m_feedback_history"):
+            act(m_help, "m_feedback_history", self.open_feedback_history)
+        if DISCORD_URL and keep("m_discord"):
+            act(m_help, "m_discord", self.open_discord)
         m_help.addSeparator()
         if keep("m_check_updates") and not hosted():
             act(m_help, "m_check_updates", lambda: self.check_updates(manual=True))
@@ -5114,8 +5535,10 @@ class MainWindow(QMainWindow):
         names = [s.title for s in self.scenes.values()] + [s.icao for s in self.scenes.values() if s.icao]
         dlg = ReportDialog(kind, self.config.sim, names, self)
         ok = dlg.exec() == QDialog.Accepted
-        kind, fields, summary = dlg.kind, dlg.fields(), dlg.summary.text()
-        want_report, want_log = dlg.cb_report.isChecked(), dlg.cb_log.isChecked()
+        kind, fields, summary, contact = dlg.kind, dlg.fields(), dlg.summary.text(), dlg.contact()
+        want_report, want_log, want_settings = dlg.cb_report.isChecked(), dlg.cb_log.isChecked(), \
+            dlg.cb_settings.isChecked()
+        image, via_github = dlg.image_path, dlg.via_github
         dlg.deleteLater()
         if not ok:
             return
@@ -5124,6 +5547,37 @@ class MainWindow(QMainWindow):
             res = self._create_report()
             if res:
                 report = res[1]
+        if via_github:
+            self._report_github(kind, fields, summary, report, want_log)
+            return
+        if getattr(self, "fb_worker", None) is not None and self.fb_worker.isRunning():
+            return
+        ref = new_feedback_ref(kind)
+        try:
+            bundle, _env = build_feedback_bundle(ref, kind, self.config.sim, get_lang(), fields, summary, report,
+                                                 want_log, want_settings, image, contact)
+        except (OSError, FeedbackError) as e:
+            warn(self, tr("report_fail", err=e))
+            return
+        self.status.setText(tr("fb_sending", ref=ref))
+        QApplication.setOverrideCursor(Qt.BusyCursor)
+        self.fb_worker = FeedbackWorker(ref, kind, summary or (fields.get("what") or fields.get("idea") or ""), bundle)
+        self.fb_worker.done.connect(self.on_feedback_done)
+        self.fb_worker.start()
+
+    def on_feedback_done(self, entry, err: str):
+        QApplication.restoreOverrideCursor()
+        self.status.setText(self._status_done_text() if self.scenes or self.sources else "")
+        if entry is None:
+            warn(self, tr("report_fail", err=scrub(err)))
+        elif entry["status"] == "sent":
+            QMessageBox.information(self, APP_NAME, tr("fb_sent", ref=entry["id"]))
+        else:
+            QMessageBox.warning(self, APP_NAME, tr("fb_saved", ref=entry["id"], name=Path(entry["saved"]).name))
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(entry["saved"]).parent)))
+
+    def _report_github(self, kind, fields, summary, report, want_log):
+        """Secours : Issue GitHub publique, comme avant (paquet .zip à glisser, page préremplie)."""
         package = None
         if report is not None or want_log:
             try:
@@ -5132,13 +5586,22 @@ class MainWindow(QMainWindow):
             except OSError as e:
                 warn(self, tr("report_fail", err=e))
         url = report_url(kind, self.config.sim, get_lang(), [package.name] if package else (), fields, summary)
-        LOG.info("Signalement préparé (%s), pièce jointe : %s", kind, package.name if package else "aucune")
+        LOG.info("Signalement GitHub préparé (%s), pièce jointe : %s", kind, package.name if package else "aucune")
         if package:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(package.parent)))
             QMessageBox.information(self, APP_NAME, tr("rd_done", name=package.name))
         else:
             QMessageBox.information(self, APP_NAME, tr("rd_done_nofile"))
         QDesktopServices.openUrl(QUrl(url))
+
+    def open_feedback_history(self):
+        d = FeedbackHistoryDialog(self)
+        d.exec()
+        d.deleteLater()
+
+    def open_discord(self):
+        if DISCORD_URL:
+            QDesktopServices.openUrl(QUrl(DISCORD_URL))
 
     def donate(self):
         if DONATE_URL:

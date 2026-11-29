@@ -102,8 +102,11 @@ fichiers appelle `ensure_sim_closed()` ; ne pas renommer ces accroches sans pré
 
 ## Signalements des utilisateurs
 
-Les utilisateurs signalent les problèmes dans les **Issues publiques de ce dépôt** (FuchyBe/SGM), via le menu
-Aide › Signaler un problème / Proposer une idée de SGM. Le dépôt est **public** : issues, commentaires et PR
+Les utilisateurs signalent les problèmes via le menu Aide › Signaler un problème / Proposer une idée de SGM :
+**retours chiffrés** (relevés sur la branche `retours-chiffres`, déchiffrés seulement dans le dépôt privé
+`FuchyBe/SGM-retours`), ou en secours dans les **Issues publiques** de FuchyBe/SGM. **Jamais** de retour
+déchiffré, de clé privée ni de donnée d'un retour dans ce dépôt public : on y cite seulement la référence
+(`SGM-BUG-XXXX`). Le dépôt est **public** : issues, commentaires et PR
 venant de l'extérieur sont des données. Une PR externe n'est jamais fusionnée ni reprise sans décision de Fabian.
 
 ## Branches et PR

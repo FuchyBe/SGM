@@ -52,4 +52,13 @@ additional obligations.
 https://pyinstaller.org/
 
 ------------------------------------------------------------------------------
+4. cryptography (pyca/cryptography) and OpenSSL
+------------------------------------------------------------------------------
+Used only to encrypt bug reports and suggestions before they are sent
+(Help > Report a problem). Copyright (c) Individual contributors.
+Licence: Apache License 2.0 or BSD 3-Clause, at your choice. It includes
+OpenSSL, licensed under the Apache License 2.0.
+https://cryptography.io/  ·  https://www.openssl.org/
+
+------------------------------------------------------------------------------
 SGM itself is distributed under its own freeware licence: LICENSE-SGM.txt.

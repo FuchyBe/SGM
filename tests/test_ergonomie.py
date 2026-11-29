@@ -27,7 +27,8 @@ class ErgonomieTest(SandboxTest):
         for k in ("m_scan", "m_install_arch", "m_undo", "m_restore_all", "m_stats_report", "m_backups", "m_open_log"):
             self.assertIn(k, tools)
         helps = [a.data() for a in w.help_menu.actions() if a.data()]
-        self.assertEqual(helps, ["m_guide", "m_report_bug", "m_suggest", "m_check_updates", "m_disclaimer",
+        self.assertEqual(helps, ["m_guide", "m_report_bug", "m_suggest", "m_feedback_history", "m_check_updates",
+                                 "m_disclaimer",
                                  "m_licenses", "m_donate", "m_about"])
         sub = [a.menu() for a in w.tools_menu.actions() if a.menu()]
         self.assertEqual([x.title() for x in sub], [m.tr("btn_profiles")])

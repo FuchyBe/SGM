@@ -17,7 +17,7 @@ python --version >nul 2>&1 || (
   exit /b 1
 )
 
-python -m pip install --upgrade pyside6 pyinstaller || ( pause & exit /b 1 )
+python -m pip install --upgrade pyside6 pyinstaller cryptography || ( pause & exit /b 1 )
 
 rem --onedir : les bibliotheques Qt / PySide6 restent des fichiers separes et remplacables (exigence LGPL)
 python -m PyInstaller --noconfirm --clean --onedir --windowed --icon assets\SGM.ico --name "SGM" statics_manager.py || ( pause & exit /b 1 )
