@@ -47,17 +47,33 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
 - **Arabe : flèche du menu « Profils de statics » invisible** — origine : revue qualité 2026-11-25 (bug Qt en
   RTL, capture `docs/captures/qualite-2026-11-25/ar-barre-x3.png`, essais `test-fleche-menu-rtl.png`). Règle QSS
   `menu-indicator` propre au RTL, à vérifier sous Windows et avec `build_qss` (3AM). Bénéfice : on voit que le
-  bouton ouvre un menu. S. Risque faible.
+  bouton ouvre un menu. Même passe : flèche « ↶ » d'Annuler non inversée en arabe (revue 2026-11-25, P5). S.
+  Risque faible.
 - **Rendre « Restaurer l'état d'origine » visible** — origine : revue qualité 2026-11-25 (`AUDIT.md`, P2).
   Ajouter « Clic droit : restaurer l'état d'origine » à l'info-bulle de ligne (12 langues). Bénéfice : retour
   arrière trouvé sans le guide. S. Risque nul.
 - **Filtre actif en bleu plutôt qu'en vert** — origine : revue qualité 2026-11-25 (`nl-a-verifier.png`). Le vert
-  est réservé à ON ; un filtre « À vérifier » actif apparaît en vert. Décision de Fabian (sens des couleurs). S.
+  est réservé à ON ; un filtre « À vérifier » actif apparaît en vert. Même décision : pastille rouge devant
+  « Tout OFF » alors que l'état OFF est gris (revue 2026-11-25, P5). Décision de Fabian (sens des couleurs). S.
   Risque nul.
 - **Info-bulle sur l'interrupteur désactivé d'une scène « À vérifier »** — origine : revue qualité 2026-11-25
   (`en.png`, ligne EBCI). Même texte que l'icône dossier. S. Risque nul.
 - **Nettoyer les clés de traduction mortes** (`f_all`, `f_on`, `f_off`, `f_gsx`, `f_check`, `FILTER_KEYS`) —
-  origine : revue qualité 2026-11-25. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
+  origine : revue qualité 2026-11-25. Complété le 2026-12-02 : `cat_all`, `cat_statics`, `cat_gsx_scene`,
+  `cat_gsx_manual`, `cat_gsx_none`, `cat_tip`, `gsx_found_tip`, `sim_switch_restart`, `gsx_none_note`,
+  `arch_none` ne sont jamais affichées (le traducteur a corrigé `cat_statics` en japonais pour rien), et
+  `scripts/check_i18n.py` cite encore le préfixe `cat_`. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
+- **Barre d'état : texte long coupé net ou fenêtre élargie de force** — origine : revue qualité 2026-12-02
+  (`docs/captures/qualite-2026-12-02/es-etat-long-1024.png`). La barre d'état est un `QLabel` simple : après
+  « Analyser » sans nouvelle archive, « scènes · dossiers : Community, Community2024, Manuel · dernière analyse ·
+  aucune nouvelle archive » dépasse 1008 px en es, fr et ja ; le texte est coupé sans « … » ni info-bulle, ou la
+  largeur minimale de la fenêtre passe à 1080-1150 px (plus large qu'un écran de 1024). Piste : `ElidedLabel` +
+  info-bulle complète. S. Risque nul.
+- **« OFF / ON » écrits en dur dans l'en-tête Statics en fenêtre étroite** — origine : revue qualité 2026-12-02
+  (`ar-1024.png`, `nl-1024.png`, `de-1024.png`). `set_compact` affiche « OFF / ON » en latin alors que les lignes
+  disent « AUS / AN » (de), « UIT / AAN » (nl), « 关 / 开 » (zh), « إيقاف / تشغيل » (ar) ; même chose pour
+  `{label}` du message `all_already` (`set_all`). Piste : deux clés courtes `btn_off_short` / `btn_on_short`
+  (12 langues, « OFF » / « ON » là où l'interface les garde). S. Risque nul.
 
 ## Livré
 

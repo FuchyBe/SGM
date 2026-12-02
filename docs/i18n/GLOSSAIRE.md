@@ -13,6 +13,7 @@ Termes à traduire toujours de la même façon. « = » : ne pas traduire.
 | backup | sauvegarde | Sicherung | copia de seguridad | backup | back-up | |
 | Community folder | dossier Community | Community-Ordner | carpeta Community | cartella Community | Community-map | « Community » = |
 | layout.json, manifest.json, .bgl, .off, .nostatic, ICAO, MSFS, GSX, Orbx Central | = | = | = | = | = | noms techniques |
+| archive (.zip, .7z, .rar) | archive | Archiv | archivo comprimido | archivio | archief | es : « archivo » seul seulement si l'extension ou le contexte lève l'ambiguïté avec « archivo » (fichier) |
 
 ## Autres langues (pt, pl, ru, zh, ja, ar)
 
@@ -22,6 +23,7 @@ Termes à traduire toujours de la même façon. « = » : ne pas traduire.
 | archive (.zip, .7z, .rar) | arquivo | 压缩包 | アーカイブ | أرشيف | pt : « arquivo » réservé aux archives |
 | GSX profile | perfil GSX | GSX 配置 | GSX プロファイル | ملف تعريف GSX | zh : jamais « 配置文件 » ; ar : jamais « ملف GSX » seul |
 | statics profiles (Profiles button) | perfis de statics | statics 方案 (bouton « 方案 ») | statics プロファイル | ملفات إعداد statics | zh : « 方案 » distingue des profils GSX (validé par Fabian le 2026-11-15) |
+| statics (libellés courts : en-tête de colonne, états, filtres, info-bulle) | statics | statics | STATICS / statics | statics | ja : « statics » comme l'état « Statics ON/OFF » (tranché le 2026-12-02) ; « 静的機 / 静的航空機 » seulement dans les phrases |
 | ON / OFF | ON / OFF | ON / OFF | ON / OFF | ON / OFF (تشغيل / إيقاف dans les phrases) | ru, ja : ON/OFF comme dans l'interface (pas ВКЛ/ВЫКЛ, オン/オフ) |
 | fingerprint (SHA-256) | impressão digital (SHA-256) | 校验值（SHA-256） | ハッシュ値（SHA-256） | بصمة (SHA-256) | |
 | Downloads folder | pasta Transferências | “下载”文件夹 | ダウンロードフォルダー | مجلد التنزيلات | pt : « Transferências » (Windows PT-PT) |
