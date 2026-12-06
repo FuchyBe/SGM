@@ -1,4 +1,4 @@
-# SGM — Statics & GSX Manager · v1.0
+# SGM — Statics & GSX Manager · v1.0.1
 
 <p align="center"><img src="assets/SGM-256.png" width="128" alt="SGM"></p>
 
@@ -36,7 +36,7 @@ Deux versions, le même programme : choisis-en une.
 
 **Version portable** : rien à installer.
 
-1. Décompresse `SGM_v1.0.zip` où tu veux (dossier d'outils, clé USB…).
+1. Décompresse `SGM_v1.0.1.zip` où tu veux (dossier d'outils, clé USB…).
 2. Lance `SGM.exe`, dans le dossier `SGM`.
 
 Garde tout le dossier `SGM` ensemble : `SGM.exe` a besoin du dossier `_internal` placé à côté de lui.
@@ -136,11 +136,13 @@ Une mise à jour de scène (par le Marketplace ou un installateur) peut remettre
 Prérequis : Python 3.10 ou plus récent.
 
 1. Place ensemble `statics_manager.py`, `i18n.py`, `build_exe.bat`, les deux README et le dossier `licenses`.
-2. Lance `build_exe.bat`. Il installe PySide6 et PyInstaller, crée `dist\SGM\SGM.exe`, y copie les licences et les README, puis crée `dist\SGM_v1.0.zip`.
+2. Lance `build_exe.bat`. Il installe PySide6 et PyInstaller, crée `dist\SGM\SGM.exe`, y copie les licences et les README, puis crée `dist\SGM_v1.0.1.zip`.
 
 Pour lancer sans compiler : `pip install pyside6`, puis `python statics_manager.py`.
 
 ## Signaler un problème ou proposer une idée
+
+Pour une question rapide ou pour discuter, le plus simple est le Discord **Cross-Tell Sim Companion** : https://discord.gg/DM8kzF3gJE
 
 Utilise **Aide › Signaler un problème…** ou **Aide › Proposer une idée…** dans SGM. Une petite fenêtre demande un titre, ce qui s'est passé (ou ton idée), la scène concernée et le message affiché par SGM. Deux cases ajoutent un rapport d'analyse des statics et le journal de SGM (cochées pour un problème) ; **Voir ce qui sera partagé** montre le texte et les fichiers exacts.
 
@@ -160,7 +162,9 @@ SGM note ce qu'il fait (lancement, analyses, chaque bascule avec les fichiers re
 ## Soutenir le projet
 
 SGM est gratuit. S'il te fait gagner du temps, tu peux soutenir son développement :
-**[ko-fi.com/fabianfuchs](https://ko-fi.com/fabianfuchs)** (aussi accessible dans l'application : Aide › Soutenir le projet, ou l'icône ♥).
+**[ko-fi.com/fabianfuchs](https://ko-fi.com/fabianfuchs)** (aussi accessible dans l'application : Aide › Soutenir le projet (Ko-fi), ou l'icône ♥).
+
+Questions, aide, bugs ou idées : rejoins le Discord **Cross-Tell Sim Companion** — **[discord.gg/DM8kzF3gJE](https://discord.gg/DM8kzF3gJE)** (dans l'application : Aide › Rejoindre le Discord, ou l'icône 💬).
 
 ## Licences et crédits
 
@@ -185,6 +189,10 @@ Détails et versions exactes : `licenses/THIRD-PARTY-NOTICES.txt` et **Aide › 
 - Microsoft Flight Simulator est une marque de Microsoft Corporation. GSX est un produit de FSDreamTeam / Virtuali. Les autres noms et marques appartiennent à leurs propriétaires.
 
 ## Historique des versions
+
+**v1.0.1**
+- New support links: Ko-fi and Discord.
+- Nouveaux liens de soutien : Ko-fi et Discord (menu Aide, icônes en haut à droite, À propos).
 
 **v1.0**
 - **Première version stable.** SGM sort de la beta.

@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
-set VERSION=1.0
+set VERSION=1.0.1
 echo === SGM - Statics ^& GSX Manager : creation du paquet portable (v%VERSION%) ===
 echo.
 

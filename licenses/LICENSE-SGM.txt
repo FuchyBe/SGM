@@ -18,6 +18,7 @@ You MAY NOT:
   - remove or alter the copyright, licence or disclaimer notices.
 
 Voluntary donations to support the project are welcome (ko-fi.com/fabianfuchs).
+Help and discussion: Discord "Cross-Tell Sim Companion" (discord.gg/DM8kzF3gJE).
 A donation does not create any obligation of support, warranty or updates.
 
 THIRD-PARTY COMPONENTS

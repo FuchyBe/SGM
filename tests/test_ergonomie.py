@@ -28,7 +28,7 @@ class ErgonomieTest(SandboxTest):
             self.assertIn(k, tools)
         helps = [a.data() for a in w.help_menu.actions() if a.data()]
         self.assertEqual(helps, ["m_guide", "m_report_bug", "m_suggest", "m_check_updates", "m_disclaimer",
-                                 "m_licenses", "m_donate", "m_about"])
+                                 "m_licenses", "m_donate", "m_discord", "m_about"])
         sub = [a.menu() for a in w.tools_menu.actions() if a.menu()]
         self.assertEqual([x.title() for x in sub], [m.tr("btn_profiles")])
         sub[0].aboutToShow.emit()                              # profils de statics construits dans le sous-menu

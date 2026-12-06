@@ -61,6 +61,8 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
 
 ## Livré
 
+- **v1.0.1** (préparée, 2026-12-06) — liens de soutien Ko-fi et Discord « Cross-Tell Sim Companion » (menu Aide,
+  icônes, À propos, README, guide, licence).
 - **v1.0** (préparée) — version installable par utilisateur (PR #36), reprise du portable par copie, fin de « beta ».
 - **beta v0.9.3** (PR #35) — ergonomie et visuels flightsim.to refaits.
 - **Ergonomie v0.9.3** (PR #34) — menus Paramètres / Outils / Aide, raccourcis, libellés, bandeau de mise à jour,
