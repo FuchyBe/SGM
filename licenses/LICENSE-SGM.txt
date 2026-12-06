@@ -17,7 +17,7 @@ You MAY NOT:
     "Statics & GSX Manager";
   - remove or alter the copyright, licence or disclaimer notices.
 
-Voluntary donations to support the project are welcome (paypal.me/Fuchy).
+Voluntary donations to support the project are welcome (ko-fi.com/fabianfuchs).
 A donation does not create any obligation of support, warranty or updates.
 
 THIRD-PARTY COMPONENTS

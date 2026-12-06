@@ -160,7 +160,7 @@ SGM note ce qu'il fait (lancement, analyses, chaque bascule avec les fichiers re
 ## Soutenir le projet
 
 SGM est gratuit. S'il te fait gagner du temps, tu peux soutenir son développement :
-**[paypal.me/Fuchy](https://paypal.me/Fuchy)** (aussi accessible dans l'application : Aide › Soutenir le projet, ou l'icône ♥).
+**[ko-fi.com/fabianfuchs](https://ko-fi.com/fabianfuchs)** (aussi accessible dans l'application : Aide › Soutenir le projet, ou l'icône ♥).
 
 ## Licences et crédits
 

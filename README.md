@@ -160,7 +160,7 @@ SGM keeps a log of what it does (launch, scans, every switch with the files rena
 ## Support the project
 
 SGM is free. If it saves you time, you can support its development:
-**[paypal.me/Fuchy](https://paypal.me/Fuchy)** (also available in the app: Help › Support the project, or the ♥ icon).
+**[ko-fi.com/fabianfuchs](https://ko-fi.com/fabianfuchs)** (also available in the app: Help › Support the project, or the ♥ icon).
 
 ## Licences and credits
 

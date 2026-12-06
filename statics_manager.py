@@ -57,8 +57,8 @@ APP_NAME = "SGM"
 APP_FULL = "Statics & GSX Manager"
 APP_VERSION = "1.0"
 APP_AUTHOR = "Fabian Fuchs"
-# Lien de don public (PayPal.me)
-DONATE_URL = "https://paypal.me/Fuchy"
+# Lien de don public (Ko-fi)
+DONATE_URL = "https://ko-fi.com/fabianfuchs"
 # Signalements : Issues publiques du dépôt FuchyBe/SGM
 ISSUES_NEW_URL = "https://github.com/FuchyBe/SGM/issues/new"
 

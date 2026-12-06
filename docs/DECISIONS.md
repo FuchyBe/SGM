@@ -34,7 +34,7 @@ Ces décisions s'imposent à tous les agents. Seul Fabian les modifie.
 - Freeware : utilisation et redistribution gratuites sans modification, vente interdite (`licenses/LICENSE-SGM.txt`).
 - Qt for Python (PySide6) sous LGPL v3 : distribution **en dossier** (`--onedir`), textes de licence fournis,
   engagement de fournir les sources de Qt pendant 3 ans.
-- Dons : https://paypal.me/Fuchy
+- Dons : https://ko-fi.com/fabianfuchs
 - Publication : flightsim.to et GitHub Releases : `SGM_Setup_vX.Y.exe` (installeur) et `SGM_vX.Y.zip` (portable).
   Avant la 1.0 : `SGM_beta_vX.Y.zip`.
 
