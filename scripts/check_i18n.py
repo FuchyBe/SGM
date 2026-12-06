@@ -22,7 +22,7 @@ TAG_RE = re.compile(r"</?([a-z0-9]+)")
 LONG_KEYS = {"help_html", "disclaimer_html", "licenses_html"}
 # textes courts affichés dans des zones de largeur fixe (boutons, colonnes, menus)
 SHORT_PREFIXES = ("btn_", "st_", "cat_", "filter_", "col_", "mode_", "lbl_", "grp_", "note_")  # menus et barre d'état : largeur libre
-SAME_OK = {"ok", "gsx", "sgm", "paypal", "github", "msfs", "statics", "on", "off", "lite", "full", "vdgs", "icao", "flightsim", "to", "bgl", "json", "layout",
+SAME_OK = {"ok", "gsx", "sgm", "paypal", "ko-fi", "discord", "github", "msfs", "statics", "on", "off", "lite", "full", "vdgs", "icao", "flightsim", "to", "bgl", "json", "layout",
            "problem", "idea", "downloads", "later"}   # mots identiques en de, pl (Problem) et es, it (Idea)
 # clés volontairement identiques à l'anglais (repli normal) ; en français elles sont écrites explicitement
 # (relevé de 3AM du 2026-11-15 : plus aucun texte français ne « retombe » sur l'anglais)

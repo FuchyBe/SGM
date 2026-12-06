@@ -39,7 +39,7 @@ from urllib.parse import quote_plus, urlencode
 import platform
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from PySide6.QtCore import (QEvent, Property, QEasingCurve, QPropertyAnimation, QRectF,
+from PySide6.QtCore import (QEvent, Property, QEasingCurve, QPointF, QPropertyAnimation, QRectF,
                             QSize, Qt, QThread, QTimer, QUrl, Signal)
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QDesktopServices, QFont, QFontMetricsF,
                            QIcon, QKeySequence, QImage, QPainter, QPainterPath, QPen, QPixmap)
@@ -55,10 +55,12 @@ from i18n import LANGS, RTL_LANGS, get_lang, set_lang, tr
 
 APP_NAME = "SGM"
 APP_FULL = "Statics & GSX Manager"
-APP_VERSION = "1.0"
+APP_VERSION = "1.0.1"
 APP_AUTHOR = "Fabian Fuchs"
 # Lien de don public (Ko-fi)
 DONATE_URL = "https://ko-fi.com/fabianfuchs"
+# Support : Discord « Cross-Tell Sim Companion » (aide, bugs, idées) — décision de Fabian du 2026-12-06
+DISCORD_URL = "https://discord.gg/DM8kzF3gJE"
 # Signalements : Issues publiques du dépôt FuchyBe/SGM
 ISSUES_NEW_URL = "https://github.com/FuchyBe/SGM/issues/new"
 
@@ -4896,7 +4898,7 @@ class MainWindow(QMainWindow):
             act(m_help, "m_check_updates", lambda: self.check_updates(manual=True))
         m_help.addSeparator()
         for key, fn in (("m_disclaimer", self.show_disclaimer), ("m_licenses", self.show_licenses),
-                        ("m_donate", self.donate), ("m_about", self.about)):
+                        ("m_donate", self.donate), ("m_discord", self.open_discord), ("m_about", self.about)):
             if keep(key):
                 act(m_help, key, fn)
         self.help_menu = m_help
@@ -4926,6 +4928,13 @@ class MainWindow(QMainWindow):
         heart.setToolTip(tr("donate_tip"))
         heart.setCursor(Qt.PointingHandCursor)
         heart.clicked.connect(self.donate)
+        chat = QToolButton()
+        chat.setObjectName("cornerBtn")
+        chat.setIcon(chat_icon())
+        chat.setIconSize(QSize(14, 14))
+        chat.setToolTip(tr("discord_tip"))
+        chat.setCursor(Qt.PointingHandCursor)
+        chat.clicked.connect(self.open_discord)
         lang = QToolButton()
         lang.setObjectName("cornerBtn")
         lang.setText(get_lang().upper())
@@ -4941,6 +4950,7 @@ class MainWindow(QMainWindow):
         lang.setMenu(lm)
         hl.addWidget(credit)
         hl.addWidget(heart)
+        hl.addWidget(chat)
         hl.addWidget(lang)
         self._corner = corner          # garder une référence : PySide ne prend pas la propriété
         mb.setCornerWidget(corner, Qt.TopRightCorner)
@@ -5143,6 +5153,10 @@ class MainWindow(QMainWindow):
     def donate(self):
         if DONATE_URL:
             QDesktopServices.openUrl(QUrl(DONATE_URL))
+
+    def open_discord(self):
+        if DISCORD_URL:
+            QDesktopServices.openUrl(QUrl(DISCORD_URL))
         else:
             QMessageBox.information(self, APP_NAME, tr("donate_soon"))
 
@@ -5154,7 +5168,11 @@ class MainWindow(QMainWindow):
         box.setTextInteractionFlags(Qt.TextBrowserInteraction)
         box.setText(tr("about_text", ver=APP_VERSION, author=APP_AUTHOR, path=data_dir())
                     + f"<br><br><span style='color:{C['muted']}'>{tr('about_credits')}</span>"
-                    + f"<br><br>♥ <a href='{DONATE_URL}' style='color:{C['blue']}'>{DONATE_URL.replace('https://', '')}</a>")
+                    + "".join(f"<br>{'<br>' if i == 0 else ''}{icon} <a href='{url}' style='color:{C['blue']}'>"
+                              f"{_html.escape(tr(key))}</a><br><span style='color:{C['muted']}'>"
+                              f"{url.replace('https://', '')}</span>"
+                              for i, (icon, key, url) in enumerate((("♥", "m_donate", DONATE_URL),
+                                                                    ("💬", "m_discord", DISCORD_URL)))))
         box.exec()
 
     # ── Installation de profils GSX depuis une archive
@@ -6171,6 +6189,32 @@ def heart_icon() -> QIcon:
         path.cubicTo(35, 9, 44, 6, 52, 13)
         path.cubicTo(62, 22, 58, 38, 32, 56)
         p.drawPath(path)
+        p.end()
+        icon.addPixmap(pm, mode)
+    return icon
+
+
+def chat_icon() -> QIcon:
+    """Bulle de discussion (Discord de support), dans les couleurs existantes : grise, bleue au survol."""
+    icon = QIcon()
+    for mode, color in ((QIcon.Normal, C["muted"]), (QIcon.Active, C["blue"])):
+        pm = QPixmap(64, 64)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(color))
+        path = QPainterPath()
+        path.addRoundedRect(6, 8, 52, 38, 12, 12)
+        tail = QPainterPath()
+        tail.moveTo(16, 40)
+        tail.lineTo(14, 58)
+        tail.lineTo(32, 44)
+        tail.closeSubpath()
+        p.drawPath(path.united(tail))
+        p.setBrush(QColor(C["bg"]))
+        for x in (20, 32, 44):
+            p.drawEllipse(QPointF(x, 27), 4, 4)
         p.end()
         icon.addPixmap(pm, mode)
     return icon
