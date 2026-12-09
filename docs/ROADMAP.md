@@ -58,6 +58,10 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
   (`en.png`, ligne EBCI). Même texte que l'icône dossier. S. Risque nul.
 - **Nettoyer les clés de traduction mortes** (`f_all`, `f_on`, `f_off`, `f_gsx`, `f_check`, `FILTER_KEYS`) —
   origine : revue qualité 2026-11-25. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
+- **Dire où mène « Soutenir le projet »** — origine : revue qualité 2026-12-09 (`AUDIT.md`, N5 ; captures
+  `docs/captures/qualite-2026-12-09/fr-menu-aide.png`, `fr-apropos.png`). Le cœur et le menu ouvrent Ko-fi dans le
+  navigateur sans prévenir. Info-bulle « Soutenir le projet (ko-fi.com) » (12 langues) ; dans « À propos », le ♥
+  en `C['heart']` comme le bouton. Décision de Fabian (présentation du don). S. Risque nul.
 
 ## Livré
 
