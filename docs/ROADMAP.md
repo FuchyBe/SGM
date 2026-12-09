@@ -56,6 +56,19 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
   Risque nul.
 - **Info-bulle sur l'interrupteur désactivé d'une scène « À vérifier »** — origine : revue qualité 2026-11-25
   (`en.png`, ligne EBCI). Même texte que l'icône dossier. S. Risque nul.
+- **Profil GSX différent : dire pourquoi** — origine : R&D 2026-12-03 (Prêt n°2, `docs/rd/2026-12-03-profil-gsx-different.md`).
+  Le journal GSX (`"written"`) distingue « la scène a changé » de « retouché depuis SGM » (éditeur GSX 4.1) ; libellé
+  « différent de la scène », jamais « périmé », aucun remplacement automatique. Bénéfice : réinstaller au bon moment
+  sans écraser ses retouches. S à M. Risque nul (lecture seule).
+- **Version du paquet notée dans le journal GSX** — origine : R&D 2026-12-03 (même fiche, étape 3). « Installé depuis
+  la 1.2, la scène est en 1.3 ». S. Risque faible. **Décision de Fabian** (format de `journal.json`).
+- **Export / import des réglages et profils de statics** — origine : R&D 2026-12-03 (Prêt n°2,
+  `docs/rd/2026-12-03-export-import.md`). Changement de PC ou réinstallation : scènes retrouvées par nom de dossier,
+  aucun chemin exporté, rien de basculé à l'import. M. Risque faible (seul `config.json` écrit, après sauvegarde).
+  **Décision de Fabian** (emplacement du fichier exporté, fenêtre de résumé).
+- **Réassocier les profils de statics après un déplacement du dossier Community** — origine : R&D 2026-12-03 (même
+  fiche, étape 3). Les clés de profil sont des chemins complets : un dossier déplacé les rend introuvables. S.
+  Risque faible.
 - **Nettoyer les clés de traduction mortes** (`f_all`, `f_on`, `f_off`, `f_gsx`, `f_check`, `FILTER_KEYS`) —
   origine : revue qualité 2026-11-25. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
 
