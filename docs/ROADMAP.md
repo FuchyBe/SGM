@@ -56,6 +56,20 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
   Risque nul.
 - **Info-bulle sur l'interrupteur désactivé d'une scène « À vérifier »** — origine : revue qualité 2026-11-25
   (`en.png`, ligne EBCI). Même texte que l'icône dossier. S. Risque nul.
+- **Ligne de commande / raccourci de profil** (R&D 2026-12-01, fiche `docs/rd/2026-12-01-ligne-de-commande.md`) —
+  `SGM.exe --profil "…"` applique un profil de statics avant de lancer MSFS. Niveau 1 avec confirmation (S),
+  niveau 2 silencieux (M). Risque faible à moyen. **Décision de Fabian** (niveau, raccourci sur le Bureau).
+- **Une seule copie de SGM ouverte à la fois** — origine : fiche ligne de commande. Verrou dans `SGM_data` : deux
+  fenêtres ne modifient plus les mêmes scènes avec un état périmé. S. Risque faible.
+- **Trafic IA détecté, profil « Trafic IA » proposé** (R&D 2026-12-01, fiche `docs/rd/2026-12-01-trafic-ia.md`) —
+  SGM repère FSLTL / AIG et propose (jamais automatiquement) un profil statics OFF. Étape 0 : relevé anonyme
+  dans le rapport d'analyse (S), puis bandeau (M). Faux positifs possibles. **Décision de Fabian**.
+- **Tests `detect_icao` sur titres réels** — origine : chercheur-gsx 2026-12-01 (`docs/gsx/CAS.md` : OACI collé au
+  tiret « XXXX-GSX », mot « KVSceneries » à ne pas prendre pour un OACI). Agent testeur. S. Risque nul.
+- **Repli « catégorie GSX Pro » de flightsim.to** — origine : chercheur-gsx 2026-12-01. Bouton de secours si la
+  recherche Google `site:flightsim.to` du bouton « OACI GSX » ne répond plus. S. **Décision de Fabian**.
+- **GSX Pro 4.0.5 : routes de véhicules au sol** — origine : chercheur-gsx 2026-12-01. Vérifier dans MSFS qu'un
+  profil de créateur qui les contient est bien copié par SGM (aucun changement de format annoncé). S. Fabian.
 - **Nettoyer les clés de traduction mortes** (`f_all`, `f_on`, `f_off`, `f_gsx`, `f_check`, `FILTER_KEYS`) —
   origine : revue qualité 2026-11-25. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
 
