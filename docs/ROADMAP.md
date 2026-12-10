@@ -39,10 +39,18 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
   l'environnement de développement. Bénéfice : fiabilité de l'installation d'archives. S. Risque faible.
 - **Signature de l'exécutable** — origine : publication. SmartScreen et certains antivirus signalent un exe
   non signé. Bénéfice : confiance des utilisateurs. M (coût d'un certificat : décision de Fabian). Risque nul.
+  Fiche `docs/rd/2026-12-10-signature-executable.md` (R&D 2026-12-10) : étape 0 sans dépense (README « Windows a
+  protégé votre ordinateur », S) ; puis signature dans `release.yml` seulement (S), Microsoft Artifact Signing si
+  Fabian est éligible, sinon certificat OV ; EV et auto-signé écartés. **Décision de Fabian** (budget, nom publié).
+- **Mise à jour : vérifier l'éditeur du nouveau SGM.exe** — origine : R&D 2026-12-10 (même fiche, étape 4). Le
+  SHA-256 vient de la même release que le zip ; la signature prouve l'auteur. Une version après la première signée.
+  M. Risque faible. **Décision de Fabian** (refus des versions non signées, révocation en ligne par Windows).
 - **Annuler la dernière action** — origine : idée. Revenir à l'état d'avant le dernier clic (et pas seulement à
   l'origine, déjà couvert par « Restaurer l'état d'origine », PR #2). Bénéfice : confort. M. Risque moyen (fichiers).
+  *Note R&D 2026-12-10 : déjà livré (PR #16, voir « Livré ») ; entrée à retirer par Fabian.*
 - **Profils de statics** — origine : idée. Enregistrer un jeu d'états ON/OFF (« Trafic IA dense », « Vols
   photo ») et l'appliquer d'un clic. Bénéfice : confort. M. Risque faible.
+  *Note R&D 2026-12-10 : déjà livré (PR #17, voir « Livré ») ; entrée à retirer par Fabian.*
 - **Relecture native des traductions** (ar, zh, ja surtout) — origine : publication. S. Risque nul.
 - **Arabe : flèche du menu « Profils de statics » invisible** — origine : revue qualité 2026-11-25 (bug Qt en
   RTL, capture `docs/captures/qualite-2026-11-25/ar-barre-x3.png`, essais `test-fleche-menu-rtl.png`). Règle QSS
