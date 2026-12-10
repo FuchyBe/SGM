@@ -5,3 +5,5 @@ Une fiche par idée : `AAAA-MM-JJ-sujet.md` (besoin, faisabilité, risques, coû
 
 - `2026-11-14-mise-a-jour-et-remontee.md` — mise à jour automatique, journal, remontée intégrée des bugs et
   suggestions.
+- `2026-12-10-signature-executable.md` — signer `SGM.exe` et l'installeur (SmartScreen, Smart App Control,
+  mise à jour qui vérifie l'éditeur) : options et coûts, étape 0 gratuite (README). **Décision de Fabian.**
