@@ -11,6 +11,7 @@ Termes à traduire toujours de la même façon. « = » : ne pas traduire.
 | To check | À vérifier | Zu prüfen | Por revisar | Da verificare | Te controleren | état orange : même libellé partout (filtre, colonne, notes, compteur), jamais l'impératif seul (« Prüfen », « Revisar ») |
 | Restore original state | Restaurer l'état d'origine | Originalzustand wiederherstellen | Restaurar estado original | Ripristina stato originale | Originele staat herstellen | |
 | backup | sauvegarde | Sicherung | copia de seguridad | backup | back-up | |
+| archive (.zip, .7z, .rar) | archive | Archiv | archivo comprimido | archivio | archief | es : « archivo » seul = fichier ; « archivo comprimido » quand le contexte ne montre pas l'extension (menus) |
 | Community folder | dossier Community | Community-Ordner | carpeta Community | cartella Community | Community-map | « Community » = |
 | layout.json, manifest.json, .bgl, .off, .nostatic, ICAO, MSFS, GSX, Orbx Central | = | = | = | = | = | noms techniques |
 

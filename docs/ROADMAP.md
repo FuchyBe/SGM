@@ -53,11 +53,18 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
   arrière trouvé sans le guide. S. Risque nul.
 - **Filtre actif en bleu plutôt qu'en vert** — origine : revue qualité 2026-11-25 (`nl-a-verifier.png`). Le vert
   est réservé à ON ; un filtre « À vérifier » actif apparaît en vert. Décision de Fabian (sens des couleurs). S.
-  Risque nul.
+  Risque nul. Revue 2026-12-16 : même vert pour tous les liens `linkBtn` (« Réinitialiser les filtres », « Voir ce
+  qui sera partagé » dans la fenêtre Signaler, `docs/captures/qualite-2026-12-16/fr-signaler.png`).
 - **Info-bulle sur l'interrupteur désactivé d'une scène « À vérifier »** — origine : revue qualité 2026-11-25
   (`en.png`, ligne EBCI). Même texte que l'icône dossier. S. Risque nul.
 - **Nettoyer les clés de traduction mortes** (`f_all`, `f_on`, `f_off`, `f_gsx`, `f_check`, `FILTER_KEYS`) —
   origine : revue qualité 2026-11-25. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
+- **Valeur choisie dans un filtre de colonne coupée** — origine : revue qualité 2026-12-16 (`AUDIT.md`, P1 ;
+  captures `docs/captures/qualite-2026-12-16/en-filtres.png`, `ja-filtres.png`, `de-filtres-1024.png`). La liste
+  de filtre est réglée sur 7 caractères : « Installed manu », « インストール済 », « Manuell installi », coupés net,
+  sans « … » ni info-bulle de la valeur, dans presque toutes les langues. Largeur sur l'entrée la plus longue
+  (plafonnée par la colonne) ou texte abrégé + info-bulle. Bénéfice : on lit quel filtre vide la liste. S. Risque
+  faible (en-tête compact à 1024 à vérifier).
 
 ## Livré
 
