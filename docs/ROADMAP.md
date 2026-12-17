@@ -59,6 +59,11 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
 - **Nettoyer les clés de traduction mortes** (`f_all`, `f_on`, `f_off`, `f_gsx`, `f_check`, `FILTER_KEYS`) —
   origine : revue qualité 2026-11-25. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
 
+- **Profils GSX laissés par une scène retirée** — origine : R&D 2026-12-17 (`docs/rd/2026-12-17-profils-gsx-laisses.md`).
+  Une scène désinstallée, désactivée (gestionnaire de liens) ou renommée laisse son profil dans GSX, qui l'applique à
+  l'aéroport par défaut ; SGM sait quelle scène l'a fourni et propose de le retirer (`gsx_restore`, Annuler). S à M.
+  Risque faible (seuls les profils ajoutés par SGM et inchangés). **Décision de Fabian** (format du journal, bandeau).
+
 ## Livré
 
 - **v1.0** (préparée) — version installable par utilisateur (PR #36), reprise du portable par copie, fin de « beta ».
