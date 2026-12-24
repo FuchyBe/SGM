@@ -59,6 +59,14 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
 - **Nettoyer les clés de traduction mortes** (`f_all`, `f_on`, `f_off`, `f_gsx`, `f_check`, `FILTER_KEYS`) —
   origine : revue qualité 2026-11-25. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
 
+- **Recherche à plusieurs codes OACI** (`EBBR LFPG`) — origine : R&D 2026-12-24 (`docs/rd/2026-12-24-mon-vol.md`,
+  étape 1). Les deux aéroports du vol affichés d'un coup, sans nouvel écran. Bénéfice : vérification avant vol en un
+  geste. S. Risque nul (lecture seule).
+- **Plan de vol `.pln` : aéroports du vol et résumé statics / GSX** — origine : R&D 2026-12-24 (même fiche, étapes 2
+  et 3). Glisser-déposer d'un `.pln` (lecture seule, DOCTYPE refusé, aucun réseau), puis en option « Statics OFF aux
+  aéroports du vol » via la chaîne des profils de statics. S à M. Risque faible. **Décision de Fabian** (menu,
+  bandeau, bascule ; SimBrief en ligne déconseillé).
+
 ## Livré
 
 - **v1.0** (préparée) — version installable par utilisateur (PR #36), reprise du portable par copie, fin de « beta ».
