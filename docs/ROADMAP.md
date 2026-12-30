@@ -58,6 +58,17 @@ Chaque sujet : titre, origine, bénéfice pour l'utilisateur, estimation (S/M/L)
   (`en.png`, ligne EBCI). Même texte que l'icône dossier. S. Risque nul.
 - **Nettoyer les clés de traduction mortes** (`f_all`, `f_on`, `f_off`, `f_gsx`, `f_check`, `FILTER_KEYS`) —
   origine : revue qualité 2026-11-25. Vérifier d'abord que 3AM ne s'en sert pas. S. Risque faible.
+- **Scène « aucune version active » : libellé « Mixed » et interrupteur sur OFF** — origine : revue qualité
+  2026-12-30 (`docs/captures/qualite-2026-12-30/es-a-verifier.png`, ligne OXXX). Deux aéroports (avec / sans
+  statics) tous deux désactivés : l'état affiché est « Mixed » / « Mixte » (on lit « une partie ON, une partie
+  OFF ») et l'interrupteur, actif, est dessiné sur OFF, alors que la note dit « aucune version active — choisis ON
+  ou OFF ». Piste : libellé « To check » (ou un libellé propre, p. ex. « No version active ») pour ce cas, et
+  interrupteur au milieu ou grisé avec deux choix ON / OFF dans le clic droit. Décision de Fabian. S. Risque faible
+  (affichage seulement, le moteur ne change pas).
+- **Espagnol (et pt, ja, zh, ar, ru) : « estáticos » et « statics » mélangés** — origine : revue qualité 2026-12-30
+  (`es.png` : colonne « ESTÁTICOS », filtre « Sin estáticos », états « Statics ON », bouton « Perfiles de
+  statics »). Choisir une règle de glossaire (nom traduit partout, ou « statics » gardé comme nom propre de SGM).
+  Décision de Fabian, puis agent traducteur. S. Risque nul.
 
 ## Livré
 
